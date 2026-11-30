@@ -30,6 +30,6 @@ def check_whole_non_negative_number(value):
     return None
 
 def check_positive_number(value):
-    if type(value) not in [int, float] or value <= 0:
-        return "Number must be higher then 0."
+    if type(value) not in [int, float] or value <= 0 or value > 200:
+        return "Weight must be higher then 0 and at most 200kg."
     return None

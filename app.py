@@ -313,6 +313,37 @@ def api_add_bodyweight():
 
     #een bericht met 201 teruggeven
 
+#delete bodyweight
+@app.route('/api/body-weight/<int:id>', methods=['DELETE'])
+def api_delete_bodyweight(id):
+    with SessionLocal() as session:
+        bodyweight = session.get(Bodyweight, id)
+        if bodyweight is None:
+            return jsonify("Bodyweight does not exist!"), 404
+        session.delete(bodyweight)
+        session.commit()
+        return jsonify("Bodyweight Deleted!"), 200
+
+#update bodyweight
+@app.route('/api/body-weight/<int:id>', methods=['PUT'])
+def api_update_bodyweight(id):
+    data = request.get_json(silent=True)
+
+    if data is None or type(data) is not dict:
+        return jsonify("No valid data!"), 400
+
+    veld = ["weight"]
+
+    if veld not in data:
+        return jsonify("Required veld does not exist!"), 400
+
+    error = check_positive_number(data["weight"])
+    if error:
+        return jsonify(error), 400
+
+    with SessionLocal() as session:
+        
+
 #making sure the app can start
 if __name__ == "__main__":
     app.run(debug=True) #debug=True makes that server restarts automatic when something changes in code
