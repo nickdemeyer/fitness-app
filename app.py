@@ -332,9 +332,8 @@ def api_update_bodyweight(id):
     if data is None or type(data) is not dict:
         return jsonify("No valid data!"), 400
 
-    veld = ["weight"]
-
-    if veld not in data:
+    weight = "weight"
+    if weight not in data:
         return jsonify("Required veld does not exist!"), 400
 
     error = check_positive_number(data["weight"])
@@ -342,6 +341,14 @@ def api_update_bodyweight(id):
         return jsonify(error), 400
 
     with SessionLocal() as session:
+        bodyweight = session.get(Bodyweight, id)
+        if bodyweight is None:
+            return jsonify("Bodyweight does not exist!"), 404
+        bodyweight.weight = data["weight"]
+        session.commit()
+        return jsonify("Bodyweight Updated!"), 200
+
+        
         
 
 #making sure the app can start
