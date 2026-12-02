@@ -4,6 +4,7 @@ from sqlalchemy import select
 from database import SessionLocal
 from models import Workout, Meal, Bodyweight
 from datetime import datetime
+from sqlalchemy.exc import IntegrityError
 
 CURRENT_USER_ID = 1
 #making the webserver flask app in a variable
@@ -308,7 +309,11 @@ def api_add_bodyweight():
                                 weight=data["weight"],
                                 user_id=CURRENT_USER_ID)
         session.add(new_weight)
-        session.commit()
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+            return jsonify("A weight for this date already exists"), 409
         return jsonify("Bodyweight Added!"), 201
 
     #een bericht met 201 teruggeven
