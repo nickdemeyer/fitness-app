@@ -1,6 +1,6 @@
 from flask import Flask, jsonify, request
 from validators import check_date, check_whole_number, check_string_emptyfield, check_whole_non_negative_number, check_non_negative_number, check_positive_number
-from sqlalchemy import select
+from sqlalchemy import select, func
 from database import SessionLocal
 from models import Workout, Meal, Bodyweight
 from datetime import datetime
@@ -353,6 +353,23 @@ def api_update_bodyweight(id):
         session.commit()
         return jsonify("Bodyweight Updated!"), 200
 
+# route GET /api/stats/calories
+@app.route('/api/stats/calories', methods=['GET'])
+def api_total_calories():
+    # datum uit de URL lezen
+    day = request.args.get("date")
+    # controleren of de datum bestaat en geldig is, anders 400
+    error = check_date(day)
+    if error:
+        return jsonify(error), 400
+
+    # sessie openen
+    with SessionLocal() as session:
+        stmt = select(func.coalesce(func.sum(Meal.calories), 0)).where(Meal.date == day)
+        # de som van de calorieën voor die datum ophalen
+        total = session.scalar(stmt)
+    # JSON teruggeven met de datum en het totaal
+    return jsonify({"date": day, "calories": total})
         
         
 
