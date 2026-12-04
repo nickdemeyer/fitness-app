@@ -105,3 +105,13 @@ Precies de omgekeerde weg!
 ## SessionLocal:
     gebruik je met flask voor requests zodat je niet nonstop de engine moet meegeven. nu moet
     ik maar 1 keer de engine koppelen door dit te gebruiken.
+
+## flask query parameter + stats (Day 38)
+    # URL: /api/stats/calories?date=26-11-2026
+    day = request.args.get("date")      # geeft None als ?date= ontbreekt
+
+    from sqlalchemy import select, func
+    stmt = select(func.coalesce(func.sum(Meal.calories), 0)).where(Meal.date == day)
+    total = session.scalar(stmt)        # 1 waarde. scalars().all() = veel rijen
+
+    # coalesce(..., 0): een som over 0 rijen geeft None, coalesce maakt er 0 van
