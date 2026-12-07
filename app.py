@@ -63,8 +63,10 @@ def api_add_workout():
         if error:
             return jsonify(error), 400
 
+        day = datetime.strptime(data["date"], "%d-%m-%Y").date()
+
         with SessionLocal() as session:
-            new_workout = Workout(date=data["date"],
+            new_workout = Workout(date=day,
                                   exercise=data["exercise"],
                                   sets=data["sets"],
                                   reps=data["reps"],
@@ -117,7 +119,8 @@ def api_update_workout(id):
     #step 4: controlling new_value validation as the right type for that field
     error = None
     if field == "date":
-        error = check_date(new_value)
+        day = datetime.strptime(data["date"], "%d-%m-%Y").date()
+        error = check_date(day)
 
     elif field == "exercise":
         error = check_string_emptyfield(new_value)
@@ -133,6 +136,8 @@ def api_update_workout(id):
 
     if error:
         return jsonify(error), 400
+
+    
 
     #zoek de workout en pass aan met setattr()
     with SessionLocal() as session:
@@ -180,8 +185,10 @@ def api_add_meal():
     if error:
         return jsonify(error), 400
 
+    day = datetime.strptime(data["date"], "%d-%m-%Y").date()
+
     with SessionLocal() as session:
-        new_meal = Meal(date=data["date"],
+        new_meal = Meal(date=day,
                         name=data["name"],
                         calories=data["calories"],
                         protein=data["protein"],
@@ -239,7 +246,8 @@ def api_update_meal(id):
     error = None    #empty box 
 
     if field == "date":
-        error = check_date(new_value) 
+        day = datetime.strptime(data["date"], "%d-%m-%Y").date()
+        error = check_date(day) 
     elif field == "name":
         error = check_string_emptyfield(new_value)
     elif field == "calories":
@@ -363,9 +371,11 @@ def api_total_calories():
     if error:
         return jsonify(error), 400
 
+    day_date = datetime.strptime(day, "%d-%m-%Y").date()
+
     # sessie openen
     with SessionLocal() as session:
-        stmt = select(func.coalesce(func.sum(Meal.calories), 0)).where(Meal.date == day)
+        stmt = select(func.coalesce(func.sum(Meal.calories), 0)).where(Meal.date == day_date)
         # de som van de calorieën voor die datum ophalen
         total = session.scalar(stmt)
     # JSON teruggeven met de datum en het totaal

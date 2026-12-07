@@ -34,7 +34,7 @@ class Bodyweight(Base):
 class Workout(Base):
     __tablename__ = "workouts"
     id: Mapped[int] = mapped_column(primary_key=True)
-    date: Mapped[str] = mapped_column(String(50))
+    date: Mapped[date] = mapped_column(Date)
     exercise: Mapped[str] = mapped_column(String(100))
     sets: Mapped[int] = mapped_column()
     reps: Mapped[int] = mapped_column()
@@ -47,7 +47,7 @@ class Workout(Base):
 
     def to_dict(self):
         return {"id": self.id,
-                "date": self.date,
+                "date": self.date.strftime("%d-%m-%Y"),
                 "exercise": self.exercise,
                 "sets": self.sets,
                 "reps": self.reps,
@@ -57,7 +57,7 @@ class Workout(Base):
 class Meal(Base):
     __tablename__ = "meals"
     id: Mapped[int] = mapped_column(primary_key=True)
-    date: Mapped[str] = mapped_column(String(100))
+    date: Mapped[date] = mapped_column(Date)
     name: Mapped[str] = mapped_column(String(100))
     calories: Mapped[int] = mapped_column()
     protein: Mapped[int] = mapped_column()
@@ -70,7 +70,7 @@ class Meal(Base):
 
     def to_dict(self):
         return {"id": self.id,
-                "date": self.date,
+                "date": self.date.strftime("%d-%m-%Y"),
                 "name": self.name,
                 "calories": self.calories,
                 "protein": self.protein,
