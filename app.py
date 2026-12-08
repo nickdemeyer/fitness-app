@@ -3,7 +3,7 @@ from validators import check_date, check_whole_number, check_string_emptyfield, 
 from sqlalchemy import select, func
 from database import SessionLocal
 from models import Workout, Meal, Bodyweight
-from datetime import datetime
+from datetime import datetime, timedelta, date
 from sqlalchemy.exc import IntegrityError
 
 CURRENT_USER_ID = 1
@@ -380,8 +380,31 @@ def api_total_calories():
         total = session.scalar(stmt)
     # JSON teruggeven met de datum en het totaal
     return jsonify({"date": day, "calories": total})
-        
-        
+
+# route GET /api/stats/weight/average
+@app.route('/api/stats/weight/average', methods=['GET'])
+def api_weight_average():
+    #vandaag
+    today = date.today()
+    #begindatum
+    start = today - timedelta(days=6)
+    #query
+    with SessionLocal() as session:
+        stmt = select(func.avg(Bodyweight.weight)).where(
+            Bodyweight.user_id == CURRENT_USER_ID,
+            Bodyweight.the_date >= start,
+            Bodyweight.the_date <= today
+        )
+        average = session.scalar(stmt)
+    #none afhandelen
+    if average is not None:
+        average = float(round(average, 1)) 
+    #terug geven
+    return jsonify({
+        "start": start.strftime("%d-%m-%Y"),
+        "end": today.strftime("%d-%m-%Y"),
+        "average": average
+    }), 200  
 
 #making sure the app can start
 if __name__ == "__main__":
