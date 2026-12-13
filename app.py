@@ -384,27 +384,53 @@ def api_total_calories():
 # route GET /api/stats/weight/average
 @app.route('/api/stats/weight/average', methods=['GET'])
 def api_weight_average():
-    #vandaag
-    today = date.today()
-    #begindatum
-    start = today - timedelta(days=6)
+    day = request.args.get("date")
+    if day is None:
+        base = date.today()
+    else:
+        error = check_date(day)
+        if error:
+            return jsonify(error), 400
+        base = datetime.strptime(day, "%d-%m-%Y").date()
+
+    start = base - timedelta(days=base.weekday())
+    end = start + timedelta(days=6)
+    prev_start = start - timedelta(days=7)
+    prev_end = end - timedelta(days=7)
     #query
     with SessionLocal() as session:
         stmt = select(func.avg(Bodyweight.weight)).where(
             Bodyweight.user_id == CURRENT_USER_ID,
             Bodyweight.the_date >= start,
-            Bodyweight.the_date <= today
+            Bodyweight.the_date <= end
         )
         average = session.scalar(stmt)
-    #none afhandelen
+
+        stmt_prev = select(func.avg(Bodyweight.weight)).where(
+            Bodyweight.user_id == CURRENT_USER_ID,
+            Bodyweight.the_date >= prev_start,
+            Bodyweight.the_date <= prev_end
+        )
+
+        previous = session.scalar(stmt_prev)
+
     if average is not None:
-        average = float(round(average, 1)) 
-    #terug geven
+        average = float(round(average, 1))
+    if previous is not None:
+        previous = float(round(previous, 1))
+
+    if average is None or previous is None:
+        trend = None
+    else:
+        trend = round(average - previous, 1)
+
     return jsonify({
         "start": start.strftime("%d-%m-%Y"),
-        "end": today.strftime("%d-%m-%Y"),
-        "average": average
-    }), 200  
+        "end": end.strftime("%d-%m-%Y"),
+        "average": average,
+        "previous_average": previous,
+        "trend": trend
+    }), 200
 
 #making sure the app can start
 if __name__ == "__main__":
