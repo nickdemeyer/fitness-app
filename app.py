@@ -432,6 +432,37 @@ def api_weight_average():
         "trend": trend
     }), 200
 
+# vooruitgang per oefening
+@app.route('/api/stats/exercise-progress', methods=['GET'])
+def api_exercise_progress():
+    exercise = request.args.get("exercise")
+
+    error = check_string_emptyfield(exercise)
+    if error:
+        return jsonify(error), 400
+
+    with SessionLocal() as session:
+        stmt = (select(Workout.date, func.max(Workout.weight))
+                .where(Workout.exercise == exercise, Workout.user_id == CURRENT_USER_ID)
+                .group_by(Workout.date)
+                .order_by(Workout.date))
+        rows = session.execute(stmt).all()
+
+    first = None
+    if rows:
+        first = float(rows[0][1])
+
+    progress = []
+    for the_date, weight in rows:
+        weight = float(weight)
+        if first == 0:
+            change = None
+        else: 
+            change = round((weight - first) / first * 100, 1)
+        progress.append({"date": the_date.strftime("%d-%m-%Y"),
+                         "weight": weight,
+                         "change_pct": change})
+    return jsonify({"exercise": exercise, "progress": progress}), 200
 #making sure the app can start
 if __name__ == "__main__":
     app.run(debug=True) #debug=True makes that server restarts automatic when something changes in code
