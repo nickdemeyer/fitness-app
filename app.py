@@ -2,9 +2,10 @@ from flask import Flask, jsonify, request
 from validators import check_date, check_whole_number, check_string_emptyfield, check_whole_non_negative_number, check_non_negative_number, check_positive_number
 from sqlalchemy import select, func
 from database import SessionLocal
-from models import Workout, Meal, Bodyweight
+from models import Workout, Meal, Bodyweight, User
 from datetime import datetime, timedelta, date
 from sqlalchemy.exc import IntegrityError
+from werkzeug.security import generate_password_hash
 
 CURRENT_USER_ID = 1
 #making the webserver flask app in a variable
@@ -463,6 +464,33 @@ def api_exercise_progress():
                          "weight": weight,
                          "change_pct": change})
     return jsonify({"exercise": exercise, "progress": progress}), 200
+
+@app.route('/api/register', methods=['POST'])
+def api_register():
+    data = request.get_json(silent=True)
+    if data is None or type(data) is not dict:
+            return jsonify("No valid data!"), 400
+    username = data.get("username")
+    password = data.get("password")
+
+    #controleren leeg? te kort? dan 400 foutcode
+    error = check_string_emptyfield(username) or check_string_emptyfield(password)
+    if error:
+        return jsonify(error), 400
+    if len(password) < 8:
+        return jsonify("Wachtwoord minimaal 8 tekens"), 400
+
+    with SessionLocal() as session:
+        #bestaat deze gebruiker al controle? 409 foutmelding
+        bestaand = session.scalar(select(User).where(User.username == username))
+        if bestaand:
+            return jsonify("gebruikersnaam bestaat al"), 409
+
+        #wachtwoord omzetten naar een hash en pas dan opslaan
+        user = User(username=username, password_hash=generate_password_hash(password))
+        session.add(user)
+        session.commit()
+        return jsonify({"id": user.id, "username": user.username}), 201
 #making sure the app can start
 if __name__ == "__main__":
     app.run(debug=True) #debug=True makes that server restarts automatic when something changes in code

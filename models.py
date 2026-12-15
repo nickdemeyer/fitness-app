@@ -11,12 +11,13 @@ class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(100))
-
+    password_hash: Mapped[Optional[str]] = mapped_column(String(255))
+    
     #python snelkoppeling met workouts en maaltijd lijsten/relaties leggen
     workouts: Mapped[list["Workout"]] = relationship(back_populates="user")
     meals: Mapped[list["Meal"]] = relationship(back_populates="user")
     body_weights: Mapped[list["Bodyweight"]] = relationship(back_populates="user")
-
+    
 class Bodyweight(Base):
     __tablename__ = "body_weights"
     id: Mapped[int] = mapped_column(primary_key=True)
