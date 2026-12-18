@@ -3,9 +3,16 @@ from validators import check_date, check_whole_number, check_string_emptyfield, 
 from sqlalchemy import select, func
 from database import SessionLocal
 from models import Workout, Meal, Bodyweight, User
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta, date, timezone
 from sqlalchemy.exc import IntegrityError
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash,  check_password_hash
+import os
+from dotenv import load_dotenv
+import jwt
+
+load_dotenv()
+
+secret_key = os.getenv("SECRET_KEY")
 
 CURRENT_USER_ID = 1
 #making the webserver flask app in a variable
@@ -491,6 +498,32 @@ def api_register():
         session.add(user)
         session.commit()
         return jsonify({"id": user.id, "username": user.username}), 201
+
+@app.route('/api/login', methods=['POST'])
+def api_login():
+    data = request.get_json(silent=True)
+    if data is None or type(data) is not dict:
+        return jsonify("No valid data!"), 400
+    username = data.get("username")
+    password = data.get("password")
+
+    error = check_string_emptyfield(username) or check_string_emptyfield(password)
+    if error:
+        return jsonify(error), 400
+
+    with SessionLocal() as session:
+        user = session.scalar(select(User).where(User.username == username))
+
+        # drie gevallen, dezelfde melding: geen gebruiker, geen hash, fout wachtwoord
+        if user is None or user.password_hash is None or not check_password_hash(user.password_hash, password):
+            return jsonify("Invalid username or password"), 401
+
+        token = jwt.encode(
+            {"sub": str(user.id), "exp": datetime.now(timezone.utc) + timedelta(hours=1)},
+            secret_key,
+            algorithm="HS256",
+        )
+    return jsonify({"token": token}), 200
 #making sure the app can start
 if __name__ == "__main__":
     app.run(debug=True) #debug=True makes that server restarts automatic when something changes in code
