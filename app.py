@@ -14,6 +14,17 @@ load_dotenv()
 
 secret_key = os.getenv("SECRET_KEY")
 
+def get_current_user_id():
+    header = request.headers.get("Authorization")
+    if header is None or not header.startswith("Bearer "):
+        return None
+    token = header.split(" ")[1]
+    try:
+        data = jwt.decode(token, secret_key, algorithms=["HS256"])
+    except jwt.InvalidTokenError:
+        return None
+    return int(data["sub"])
+
 CURRENT_USER_ID = 1
 #making the webserver flask app in a variable
 app = Flask(__name__) 
@@ -392,6 +403,10 @@ def api_total_calories():
 # route GET /api/stats/weight/average
 @app.route('/api/stats/weight/average', methods=['GET'])
 def api_weight_average():
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     day = request.args.get("date")
     if day is None:
         base = date.today()
@@ -408,14 +423,14 @@ def api_weight_average():
     #query
     with SessionLocal() as session:
         stmt = select(func.avg(Bodyweight.weight)).where(
-            Bodyweight.user_id == CURRENT_USER_ID,
+            Bodyweight.user_id == user_id,
             Bodyweight.the_date >= start,
             Bodyweight.the_date <= end
         )
         average = session.scalar(stmt)
 
         stmt_prev = select(func.avg(Bodyweight.weight)).where(
-            Bodyweight.user_id == CURRENT_USER_ID,
+            Bodyweight.user_id == user_id,
             Bodyweight.the_date >= prev_start,
             Bodyweight.the_date <= prev_end
         )
