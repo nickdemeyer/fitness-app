@@ -25,7 +25,7 @@ def get_current_user_id():
         return None
     return int(data["sub"])
 
-CURRENT_USER_ID = 1
+
 #making the webserver flask app in a variable
 app = Flask(__name__) 
 
@@ -51,14 +51,22 @@ def test_workout():
 #view workouts route and adding a workout
 @app.route('/api/workouts', methods=['GET'])
 def api_get_workouts():
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+
     with SessionLocal() as session:
-        stmt = select(Workout).order_by(Workout.id)
+        stmt = select(Workout).order_by(Workout.id).where(Workout.user_id == user_id)
         workouts = session.scalars(stmt).all()
         result = [workout.to_dict() for workout in workouts]
     return jsonify(result)
 
 @app.route('/api/workouts', methods=['POST'])
 def api_add_workout():
+        user_id = get_current_user_id()
+        if user_id is None:
+            return jsonify("Unauthorized"), 401
+
         data = request.get_json(silent=True) #vang json data op
 
         #bestaat de data en of json object dict is
@@ -89,7 +97,8 @@ def api_add_workout():
                                   exercise=data["exercise"],
                                   sets=data["sets"],
                                   reps=data["reps"],
-                                  weight=data["weight"])
+                                  weight=data["weight"],
+                                  user_id=user_id)
             session.add(new_workout)
             session.commit()
             return jsonify("Workout Added!"), 201
@@ -98,18 +107,26 @@ def api_add_workout():
 #view one workout route, delete and update
 @app.route("/api/workouts/<int:id>", methods=['GET'])
 def api_one_workout(id):
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     with SessionLocal() as session:
         workout = session.get(Workout, id)
-        if workout is None:
+        if workout is None or workout.user_id != user_id:
             return jsonify("Error! Workout not found."), 404
         else:
             return jsonify(workout.to_dict()), 200
     
 @app.route("/api/workouts/<int:id>", methods=['DELETE'])
 def api_delete_workout(id):
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     with SessionLocal() as session:
         workout = session.get(Workout, id)
-        if workout is None:
+        if workout is None or workout.user_id != user_id:
             return jsonify("Workout does not exist!"), 404
 
         session.delete(workout)
@@ -118,6 +135,9 @@ def api_delete_workout(id):
 
 @app.route("/api/workouts/<int:id>", methods=['PUT'])
 def api_update_workout(id):
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
 
     #step 1: get json data
     data = request.get_json(silent=True)
@@ -161,7 +181,7 @@ def api_update_workout(id):
     #zoek de workout en pass aan met setattr()
     with SessionLocal() as session:
         workout = session.get(Workout, id)
-        if workout is None:
+        if workout is None or workout.user_id != user_id:
             return jsonify("Workout does not exist!"), 404
 
         setattr(workout, field, new_value)
@@ -172,8 +192,12 @@ def api_update_workout(id):
 #view meals
 @app.route('/api/meals', methods=['GET'])
 def api_meals():
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     with SessionLocal() as session:
-        stmt = select(Meal).order_by(Meal.id)
+        stmt = select(Meal).order_by(Meal.id).where(Meal.user_id == user_id)
         meals = session.scalars(stmt).all()
         result = [meal.to_dict() for meal in meals]
         return jsonify(result)
@@ -181,6 +205,10 @@ def api_meals():
 #add meal
 @app.route('/api/meals', methods=['POST'])
 def api_add_meal():
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     data = request.get_json(silent=True)
 
     #bestaat data en is json een dict?
@@ -212,7 +240,8 @@ def api_add_meal():
                         calories=data["calories"],
                         protein=data["protein"],
                         carbs=data["carbs"],
-                        fats=data["fats"])
+                        fats=data["fats"],
+                        user_id=user_id)
         session.add(new_meal)
         session.commit()
         return jsonify("Meal Added!"), 201
@@ -222,9 +251,13 @@ def api_add_meal():
 #Route view one meal
 @app.route("/api/meals/<int:id>", methods=['GET'])
 def api_one_meal(id):
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     with SessionLocal() as session:
         meal = session.get(Meal, id)
-        if meal is None:
+        if meal is None or meal.user_id != user_id:
             return jsonify("Meal does not exist!"), 404
         else:
             return jsonify(meal.to_dict()), 200
@@ -232,9 +265,13 @@ def api_one_meal(id):
 #Route delete meal
 @app.route("/api/meals/<int:id>", methods=['DELETE'])
 def api_delete_meal(id):
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     with SessionLocal() as session:
         meal = session.get(Meal, id)
-        if meal is None:
+        if meal is None or meal.user_id != user_id:
             return jsonify("Meal does not exist!"), 404
 
         session.delete(meal)
@@ -244,6 +281,9 @@ def api_delete_meal(id):
 #Route update meal
 @app.route("/api/meals/<int:id>", methods=['PUT'])
 def api_update_meal(id):
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
 
     #get json data step 1
     data = request.get_json(silent=True)
@@ -284,7 +324,7 @@ def api_update_meal(id):
     #zoek de maaltijd en pass aan met setattr()
     with SessionLocal() as session:
         meal = session.get(Meal, id)
-        if meal is None:
+        if meal is None or meal.user_id != user_id:
             return jsonify("Meal does not exist!"), 404
 
         setattr(meal, field, new_value)
@@ -294,17 +334,25 @@ def api_update_meal(id):
 #view bodyweight
 @app.route('/api/body-weight', methods=['GET'])
 def api_view_bodyweights():
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     with SessionLocal() as session:
-        stmt = select(Bodyweight).order_by(Bodyweight.the_date)
+        stmt = select(Bodyweight).order_by(Bodyweight.the_date).where(Bodyweight.user_id == user_id)
         bodyweights = session.scalars(stmt).all()
         result = [b.to_dict() for b in bodyweights]
         return jsonify(result)
 
 @app.route('/api/body-weight/<int:id>', methods=['GET'])
 def api_one_bodyweight(id):
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     with SessionLocal() as session:
         bodyweight = session.get(Bodyweight, id)
-        if bodyweight is None:
+        if bodyweight is None or bodyweight.user_id != user_id:
             return jsonify("Bodyweight does not exist!"), 404
         return jsonify(bodyweight.to_dict()), 200
 
@@ -312,6 +360,10 @@ def api_one_bodyweight(id):
 #URL en toegestane methode(post)
 @app.route('/api/body-weight', methods=['POST'])
 def api_add_bodyweight():
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     #json ophalen
     data = request.get_json(silent=True)
     #controleren of het dictionary is
@@ -334,7 +386,7 @@ def api_add_bodyweight():
     with SessionLocal() as session:
         new_weight = Bodyweight(the_date=day,
                                 weight=data["weight"],
-                                user_id=CURRENT_USER_ID)
+                                user_id=user_id)
         session.add(new_weight)
         try:
             session.commit()
@@ -348,9 +400,13 @@ def api_add_bodyweight():
 #delete bodyweight
 @app.route('/api/body-weight/<int:id>', methods=['DELETE'])
 def api_delete_bodyweight(id):
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     with SessionLocal() as session:
         bodyweight = session.get(Bodyweight, id)
-        if bodyweight is None:
+        if bodyweight is None or bodyweight.user_id != user_id:
             return jsonify("Bodyweight does not exist!"), 404
         session.delete(bodyweight)
         session.commit()
@@ -359,6 +415,10 @@ def api_delete_bodyweight(id):
 #update bodyweight
 @app.route('/api/body-weight/<int:id>', methods=['PUT'])
 def api_update_bodyweight(id):
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     data = request.get_json(silent=True)
 
     if data is None or type(data) is not dict:
@@ -374,7 +434,7 @@ def api_update_bodyweight(id):
 
     with SessionLocal() as session:
         bodyweight = session.get(Bodyweight, id)
-        if bodyweight is None:
+        if bodyweight is None or bodyweight.user_id != user_id:
             return jsonify("Bodyweight does not exist!"), 404
         bodyweight.weight = data["weight"]
         session.commit()
@@ -383,6 +443,9 @@ def api_update_bodyweight(id):
 # route GET /api/stats/calories
 @app.route('/api/stats/calories', methods=['GET'])
 def api_total_calories():
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
     # datum uit de URL lezen
     day = request.args.get("date")
     # controleren of de datum bestaat en geldig is, anders 400
@@ -394,7 +457,7 @@ def api_total_calories():
 
     # sessie openen
     with SessionLocal() as session:
-        stmt = select(func.coalesce(func.sum(Meal.calories), 0)).where(Meal.date == day_date)
+        stmt = select(func.coalesce(func.sum(Meal.calories), 0)).where(Meal.date == day_date).where(Meal.user_id == user_id)
         # de som van de calorieën voor die datum ophalen
         total = session.scalar(stmt)
     # JSON teruggeven met de datum en het totaal
@@ -458,6 +521,10 @@ def api_weight_average():
 # vooruitgang per oefening
 @app.route('/api/stats/exercise-progress', methods=['GET'])
 def api_exercise_progress():
+    user_id = get_current_user_id()
+    if user_id is None:
+        return jsonify("Unauthorized"), 401
+    
     exercise = request.args.get("exercise")
 
     error = check_string_emptyfield(exercise)
@@ -466,7 +533,7 @@ def api_exercise_progress():
 
     with SessionLocal() as session:
         stmt = (select(Workout.date, func.max(Workout.weight))
-                .where(Workout.exercise == exercise, Workout.user_id == CURRENT_USER_ID)
+                .where(Workout.exercise == exercise, Workout.user_id == user_id)
                 .group_by(Workout.date)
                 .order_by(Workout.date))
         rows = session.execute(stmt).all()
