@@ -156,10 +156,12 @@ def api_update_workout(id):
         return jsonify("Error, bad request!"), 400
 
     #step 4: controlling new_value validation as the right type for that field
+    value_to_set = new_value
     error = None
     if field == "date":
-        day = datetime.strptime(data["date"], "%d-%m-%Y").date()
-        error = check_date(day)
+        error = check_date(value_to_set)
+        if error is None:
+            value_to_set = datetime.strptime(new_value, "%d-%m-%Y").date()
 
     elif field == "exercise":
         error = check_string_emptyfield(new_value)
@@ -184,7 +186,7 @@ def api_update_workout(id):
         if workout is None or workout.user_id != user_id:
             return jsonify("Workout does not exist!"), 404
 
-        setattr(workout, field, new_value)
+        setattr(workout, field, value_to_set)
         session.commit()
         return jsonify("Workout Updated!"), 200
 
@@ -302,11 +304,13 @@ def api_update_meal(id):
         return jsonify("Error, bad request!"), 400
 
     #validation input new_value
+    value_to_set = new_value
     error = None    #empty box 
 
     if field == "date":
-        day = datetime.strptime(data["date"], "%d-%m-%Y").date()
-        error = check_date(day) 
+        error = check_date(value_to_set)
+        if error is None:
+            value_to_set = datetime.strptime(new_value, "%d-%m-%Y").date()
     elif field == "name":
         error = check_string_emptyfield(new_value)
     elif field == "calories":
@@ -327,7 +331,7 @@ def api_update_meal(id):
         if meal is None or meal.user_id != user_id:
             return jsonify("Meal does not exist!"), 404
 
-        setattr(meal, field, new_value)
+        setattr(meal, field, value_to_set)
         session.commit()
         return jsonify("Meal Updated!"), 200
 
