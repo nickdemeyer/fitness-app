@@ -12,3 +12,10 @@ def client():
     Base.metadata.create_all(engine)
     yield app.test_client()
     Base.metadata.drop_all(engine)
+
+@pytest.fixture
+def auth_header(client):
+    client.post("/api/register", json={"username": "nick", "password": "geheim123"})
+    response = client.post("/api/login", json={"username": "nick", "password": "geheim123"})
+    token = response.get_json()["token"]
+    return {"Authorization": f"Bearer {token}"}
