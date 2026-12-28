@@ -34,20 +34,6 @@ app = Flask(__name__)
 def home():
     return "Hello World" #sends text back to browser, visitor sees this on his screen
 
-#route2
-@app.route('/hello')
-def hello():
-    return "GOOD DAY, how are you?"
-
-#route3
-@app.route('/test-workout')
-def test_workout():
-    workout = {"exercise": "pullup",
-               "sets": 4,
-               "reps": 10,
-               "weight": 50}
-    return jsonify(workout)
-
 #view workouts route and adding a workout
 @app.route('/api/workouts', methods=['GET'])
 def api_get_workouts():
@@ -560,6 +546,9 @@ def api_exercise_progress():
 
 @app.route('/api/register', methods=['POST'])
 def api_register():
+    allowed = os.getenv("ALLOW_REGISTRATION", "false") == "true"
+    if not allowed:
+        return jsonify("Registration is disabled"), 403
     data = request.get_json(silent=True)
     if data is None or type(data) is not dict:
             return jsonify("No valid data!"), 400

@@ -33,3 +33,8 @@ def test_other_user_cannot_see_workout(client, auth_header):
 
     response = client.get(f"/api/workouts/{workout_id}", headers=other_header)
     assert response.status_code == 404
+
+def test_register_disabled(client, monkeypatch):
+    monkeypatch.setenv("ALLOW_REGISTRATION", "false")
+    response = client.post("/api/register", json={"username": "x", "password": "geheim123"})
+    assert response.status_code == 403

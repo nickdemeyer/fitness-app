@@ -1,5 +1,6 @@
 import os
 os.environ["DB_NAME"] = "fitness_test"   # moet vóór de imports hieronder staan
+os.environ["ALLOW_REGISTRATION"] = "true"
 
 import pytest
 from app import app
